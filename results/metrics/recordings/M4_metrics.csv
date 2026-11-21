@@ -1,0 +1,6 @@
+Case,Type,TargetSNR_dB,SNRBefore_dB,SNRAfter_dB,Improvement_dB,CutoffLow_Hz,CutoffHigh_Hz
+white_snr0dB,synthetic,0,0,8.91093471556317,8.91093471556317,50,2763.28125
+white_snr6dB,synthetic,6,6,14.9109347155633,8.91093471556334,50,2763.28125
+pink_snr0dB,synthetic,0,-4.82163733276644e-16,3.19010279938394,3.19010279938394,50,2763.28125
+pink_snr6dB,synthetic,6,6,9.1901027993843,3.1901027993843,50,2763.28125
+natural_recording,natural (no reference SNR),NaN,NaN,NaN,NaN,50,2873.4375

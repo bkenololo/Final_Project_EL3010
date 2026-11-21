@@ -1,0 +1,22 @@
+EL3010 DSP run
+Input mode: recordings
+Clean WAV: /Users/bkent/Documents/Academic/ITB/Semester Ganjil 26-27/PSD/Tubes/EL3010_Modular_DSP/audio/clean/speech_clean.wav
+Natural WAV: /Users/bkent/Documents/Academic/ITB/Semester Ganjil 26-27/PSD/Tubes/EL3010_Modular_DSP/audio/natural/speech_natural.wav
+Clean Fs: 48000 Hz, duration 14.247 s
+Natural Fs: 48000 Hz, duration 13.363 s
+Analysis: windows [40 40 80] ms, 50 percent overlap, lowest Hz: 50.0
+Auto clean band: [50 2763.3] Hz
+Auto natural band: [50 2873.4] Hz
+Selected clean-based synthetic band: [50 2763.3] Hz (auto)
+Selected natural-reference band: [50 2873.4] Hz (auto)
+Synthetic Butterworth: N=2, actual order=4, Fs=48000.0 Hz
+Natural Butterworth: N=2, actual order=4, Fs=48000.0 Hz
+
+Automatic natural band is a heuristic; inspect plots before final reporting.
+Natural SNR absent: separately recorded clean WAV is not sample aligned.
+
+Synthetic SNR data:
+white_snr0dB: before 0.0000, after 8.9109, improvement 8.9109 dB
+white_snr6dB: before 6.0000, after 14.9109, improvement 8.9109 dB
+pink_snr0dB: before -0.0000, after 3.1901, improvement 3.1901 dB
+pink_snr6dB: before 6.0000, after 9.1901, improvement 3.1901 dB

@@ -1,0 +1,2 @@
+Common exported gain = 0.347855358234
+All exported WAVs use this common gain to avoid clipping.
