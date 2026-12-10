@@ -1,0 +1,3 @@
+EL3010 modular DSP — final submission package
+Original MATLAB source and recorded experiment results retained.
+Report recompiled from latest supplied main.tex; repository-relative asset paths.

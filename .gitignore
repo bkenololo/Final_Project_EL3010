@@ -1,0 +1,26 @@
+# OS/editor metadata
+.DS_Store
+__MACOSX/
+._*
+*.asv
+*.m~
+__pycache__/
+
+# Regenerable MATLAB workspaces and demo results
+pipeline_data.mat
+results/figures/synthetic_demo/
+results/metrics/synthetic_demo/
+audio/enhanced/synthetic_demo/
+audio/noisy/synthetic_demo/
+
+# LaTeX build outputs; final report PDF is deliberately tracked
+docs/report/.build/
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.out
+docs/report/*.fls
+docs/report/*.fdb_latexmk
+docs/report/*.synctex.gz
+
+# Course handout retained in local package, not public GitHub
+docs/assignment.pdf

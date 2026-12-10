@@ -1,0 +1,181 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,listings,xcolor,url,placeins}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../../results/figures/recordings/}}
+\pagestyle{plain}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\topfraction}{.92}
+\renewcommand{\dbltopfraction}{.92}
+\renewcommand{\textfraction}{.06}
+\renewcommand{\floatpagefraction}{.55}
+\renewcommand{\dblfloatpagefraction}{.55}
+\newcommand{\figwide}[3]{\begin{figure*}[!t]\centering\includegraphics[width=.98\textwidth,height=.40\textheight,keepaspectratio]{#1}\caption{#2}\label{#3}\end{figure*}}
+\newcommand{\figpair}[4]{\begin{figure*}[!t]\centering\includegraphics[width=.49\textwidth]{#1}\hfill\includegraphics[width=.49\textwidth]{#2}\caption{#3}\label{#4}\end{figure*}}
+\lstset{language=Matlab,basicstyle=\ttfamily\footnotesize\linespread{.97}\selectfont,numberstyle=\tiny\color{gray},numbers=left,numbersep=7pt,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,frame=single,rulecolor=\color{black},tabsize=4,upquote=true}
+\title{Peningkatan Kualitas Suara Percakapan Menggunakan Analisis Spektral dan Filter Bandpass Butterworth Digital}
+\author{\IEEEauthorblockN{Benedictus Kenneth Setiadi}\IEEEauthorblockA{NIM 13224003\\Institut Teknologi Bandung}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Eksperimen ini mengkaji reduksi derau pada rekaman percakapan melalui analisis spektral dan filter bandpass Butterworth digital. Dua rekaman independen pada frekuensi pencuplikan 48 kHz dianalisis, yaitu percakapan dalam kondisi relatif tenang (14,247 s) dan percakapan dengan gangguan lalu lintas, konstruksi, serta angin (13,363 s). Analisis spektrum, estimasi kepadatan spektral daya, dan spektrogram menghasilkan pita otomatis 50--2763,3 Hz untuk jalur sintetis dan 50--2873,4 Hz untuk jalur natural. White noise dan pink noise ditambahkan pada rekaman bersih dengan signal-to-noise ratio (SNR) masukan 0 dan 6 dB. Filter Butterworth bandpass berorde aktual empat meningkatkan SNR sebesar 8,91 dB pada white noise dan 3,19 dB pada pink noise. Pada rekaman natural, energi luar pita berkurang, tetapi SNR tidak dihitung karena referensi bersih tidak sejajar pada tingkat sampel. Evaluasi auditori menunjukkan reduksi derau dengan konsekuensi suara lebih teredam. Analisis tambahan terhadap orde dan batas bawah filter memperlihatkan pertukaran antara reduksi derau dan preservasi daya percakapan. Batas bawah 50 Hz merupakan batas minimum algoritma, bukan frekuensi dasar percakapan atau cutoff optimal universal.
+\end{abstract}
+\begin{IEEEkeywords}
+Butterworth bandpass, pengolahan sinyal digital, reduksi derau, spektrogram, signal-to-noise ratio.
+\end{IEEEkeywords}
+\section{Pendahuluan}
+Reduksi derau merupakan aplikasi pengolahan sinyal digital (Digital Signal Processing, DSP) yang memanfaatkan perbedaan distribusi spektral antara sinyal percakapan dan gangguan. Percakapan bersifat tidak stasioner karena terdiri atas segmen bersuara, konsonan, dan jeda. Transformasi Fourier terhadap seluruh rekaman menunjukkan kandungan frekuensi secara keseluruhan, sedangkan spektrogram menunjukkan perubahan kandungan frekuensi terhadap waktu melalui Short-Time Fourier Transform (STFT).
+
+Filter bandpass melewatkan pita frekuensi yang dominan pada percakapan dan meredam komponen di luar pita. Akan tetapi, filter linear tidak dapat membedakan percakapan dan derau yang menempati frekuensi sama. Peningkatan Signal-to-Noise Ratio (SNR) juga tidak menjamin preservasi seluruh fonem atau peningkatan kualitas perseptual \cite{oppenheim}.
+
+Sesuai ketentuan tugas EL3010 \cite{tugas}, eksperimen mencakup akuisisi audio, analisis waktu dan frekuensi, pembangkitan derau sintetis, perancangan filter, serta evaluasi visual, numerik, dan auditori. Dua jalur dipertahankan: derau sintetis dengan komponen derau diketahui dan derau lingkungan natural dengan rekaman independen.
+\section{Metodologi}
+\subsection{Akuisisi data dan alur pemrosesan}
+Dua rekaman percakapan disiapkan sebagai berkas Waveform Audio File Format (WAV), yaitu \texttt{speech\_clean.wav} dan \texttt{speech\_natural.wav}. Perekaman menggunakan MacBook Air M2 melalui Voice Memos dengan pengaturan kualitas lossless; berkas M4A dikonversi ke WAV untuk pengolahan MATLAB. Jarak mulut ke perangkat sekitar 30 cm. Rekaman bersih diambil dalam kamar tertutup, sedangkan rekaman natural diambil di lingkungan dengan lalu lintas, pukulan palu, dan angin. Penguatan perekaman tidak diukur secara kuantitatif.
+
+Fungsi \texttt{audioread} menghasilkan data sampel dan frekuensi pencuplikan $F_s$. Kedua rekaman memiliki $F_s=48\,000$ Hz, dengan durasi 14,247 s dan 13,363 s. Kedua rekaman tidak diasumsikan identik dalam durasi, fasa, atau posisi fonem. Program \texttt{main.m} menjalankan modul M1 (analisis), M2 (derau sintetis), M3 (filter), dan M4 (evaluasi); parameter disimpan di \texttt{config.m}.
+\subsection{FFT, PSD, dan spektrogram}
+Fast Fourier Transform (FFT) menghitung Discrete Fourier Transform (DFT) dari $L$ sampel:
+\begin{equation} X[k]=\sum_{n=0}^{L-1}x[n]e^{-j2\pi kn/L}.\end{equation}
+Kisi frekuensi memiliki interval $F_s/L$. Fungsi \texttt{fftshift} memindahkan frekuensi nol ke pusat spektrum dua sisi. Magnitudo ditampilkan sebagai $20\log_{10}(|X[k]|/L+\epsilon)$ dB. Power Spectral Density (PSD) diestimasi dengan metode Welch melalui \texttt{pwelch}.
+
+STFT diperoleh dari
+\begin{equation} X(m,\omega)=\sum_n x[n]w[n-mR]e^{-j\omega n},\end{equation}
+dengan $w[n]$ sebagai jendela dan $R$ sebagai langkah antarkerangka. Frekuensi minimum analisis 50 Hz memiliki periode 20 ms. Jendela 40 ms mencakup dua periode, sedangkan 80 ms mencakup empat periode. Seluruh konfigurasi memakai overlap 50\%.
+\begin{table}[!t]\caption{Parameter spektrogram pada $F_s=48$ kHz}\label{tab:window}\centering\footnotesize
+\begin{tabular}{lrrrr}\toprule Jendela & ms & Sampel & Overlap & $F_s/N_{FFT}$ (Hz)\\\midrule Hann & 40 & 1920 & 960 & 23,44\\ Hamming & 40 & 1920 & 960 & 23,44\\ Hann & 80 & 3840 & 1920 & 11,72\\\bottomrule\end{tabular}\end{table}
+Interval kisi FFT pada Tabel~\ref{tab:window} menggunakan 2048 dan 4096 titik. Skala resolusi berdasarkan durasi jendela $1/T_w$ masing-masing 25 dan 12,5 Hz; resolusi aktual juga dipengaruhi bentuk jendela.
+\subsection{Estimasi pita percakapan}
+Estimasi pita menggunakan kuantil energi PSD 2\% dan 98\% pada frekuensi mulai 50 Hz, kemudian memperlebar rentang sekitar 10\%. Untuk jalur natural, profil PSD bersih berbobot 0,40 digabung dengan profil kontras temporal natural berbobot 0,60. Kontras temporal dihitung dari energi STFT rata-rata setelah pengurangan estimasi lantai derau sebesar 5,5 kali kuantil bawah 20\% per frekuensi. Metode ini bersifat heuristik, bukan pemisahan sumber suara.
+\begin{align} B_{\mathrm{syn}}&=[50,2763{,}28125]\ \mathrm{Hz},\\ B_{\mathrm{nat}}&=[50,2873{,}4375]\ \mathrm{Hz}.\end{align}
+Pita tersebut mencakup daerah energi dominan yang tampak pada FFT dan spektrogram, dengan cutoff atas membatasi komponen frekuensi tinggi. Kedua cutoff bawah mencapai batas minimum algoritma. Nilai otomatis digunakan sebagai rancangan dasar; pengaruh alternatif cutoff diuji secara numerik pada bagian hasil.
+\subsection{Pembangkitan derau sintetis}
+Empat kasus dibentuk dari rekaman bersih $x[n]$ dan derau $v[n]$:
+\begin{equation} y[n]=x[n]+v[n].\end{equation}
+White noise dibangkitkan dengan \texttt{randn}, sedangkan pink noise dengan \texttt{pinknoise}. Rerata derau dihilangkan dan panjang derau disamakan dengan panjang rekaman. Daya rata-rata $P_x=L^{-1}\sum_n x^2[n]$ dan $P_v=L^{-1}\sum_n v^2[n]$ menentukan
+\begin{equation} \mathrm{SNR}=10\log_{10}(P_x/P_v).\end{equation}
+Untuk target $S\in\{0,6\}$ dB, derau mentah $v_0[n]$ diskalakan menjadi
+\begin{equation} v[n]=v_0[n]\sqrt{\frac{P_x}{P_{v_0}10^{S/10}}}.\end{equation}
+Pada 0 dB, daya derau sama dengan daya percakapan; pada 6 dB, daya derau sekitar 25,1\% dari daya percakapan. Realisasi derau pada kedua target untuk jenis yang sama hanya berbeda faktor skala. Seed acak ditetapkan sebesar 3010.
+\subsection{Perancangan filter Butterworth}
+Filter Infinite Impulse Response (IIR) bandpass dirancang menggunakan \texttt{butter} dengan orde prototipe lowpass $N=2$, sehingga orde bandpass aktual $2N=4$. Frekuensi cutoff ternormalisasi dihitung sebagai
+\begin{equation} W_n=\frac{[f_{\mathrm{low}},f_{\mathrm{high}}]}{F_s/2}.\end{equation}
+Dengan frekuensi Nyquist 24 kHz, diperoleh $W_{n,\mathrm{syn}}\approx[0{,}002083,0{,}115137]$ dan $W_{n,\mathrm{nat}}\approx[0{,}002083,0{,}119727]$. Fungsi \texttt{freqz} mengevaluasi respons magnitudo dan fasa, sedangkan \texttt{filter} menerapkan pemfilteran kausal. Respons orde prototipe 2, 3, dan 4 dibandingkan. Kestabilan rancangan dasar diperiksa melalui syarat seluruh pole berada di dalam lingkaran satuan.
+\subsection{Evaluasi kinerja}
+Untuk derau sintetis, linearitas filter $H$ dengan kondisi awal identik memberikan
+\begin{equation} H\{x+v\}=H\{x\}+H\{v\}.\end{equation}
+Dengan $x_f=H\{x\}$ dan $y_f=H\{y\}$, komponen derau keluaran adalah $v_f=y_f-x_f$. SNR keluaran dihitung sebagai $10\log_{10}(P_{x_f}/P_{v_f})$, dan peningkatannya sebagai
+\begin{equation} \Delta\mathrm{SNR}=\mathrm{SNR}_{\mathrm{after}}-\mathrm{SNR}_{\mathrm{before}}.\end{equation}
+SNR natural tidak dihitung karena rekaman bersih dan natural tidak sejajar pada tingkat sampel. Evaluasi natural dilakukan melalui waveform, spektrogram dengan skala yang sama, serta uji dengar. Evaluasi auditori bersifat subjektif dan tidak menggunakan uji buta. Pemutaran menggunakan \texttt{audioplayer} dengan penguatan bersama, bukan normalisasi terpisah per sinyal.
+
+Analisis sensitivitas tambahan dilakukan secara numerik menggunakan Python/SciPy dan WAV ekspor dengan penguatan bersama. Filter alternatif dibentuk dalam Second-Order Sections (SOS), dengan kondisi awal nol. Metrik tambahan meliputi peningkatan SNR dan persentase daya percakapan yang dipertahankan, $100P_{x_f}/P_x$. Hasil tambahan tidak menggantikan hasil MATLAB utama dan tidak melibatkan uji dengar baru. Skrip reproduksi tersedia sebagai \texttt{sensitivity\_analysis.py} dalam folder \texttt{analysis/} pada repositori.
+\section{Hasil dan Analisis}
+\subsection{Rekaman bersih dan natural}
+\figpair{M1_clean_time.png}{M1_clean_fftshift.png}{Rekaman bersih: waveform (kiri) dan magnitudo FFT dua sisi (kanan).}{fig:clean}
+\figpair{M1_natural_time.png}{M1_natural_fftshift.png}{Rekaman natural: waveform (kiri) dan magnitudo FFT dua sisi (kanan).}{fig:natural}
+\figwide{M1_clean_spectrogram_windows.png}{Spektrogram rekaman bersih dengan Hann 40 ms, Hamming 40 ms, dan Hann 80 ms. Seluruh konfigurasi menggunakan overlap 50\% dan rentang warna yang sama.}{fig:windows}
+\figwide{M1_clean_vs_natural_psd.png}{PSD ternormalisasi rekaman bersih dan natural serta cutoff otomatis. Normalisasi menunjukkan perbandingan bentuk spektrum, bukan daya absolut.}{fig:psd}
+Gambar~\ref{fig:clean} dan \ref{fig:natural} memperlihatkan aktivitas percakapan pada bagian tengah rekaman serta jeda pada awal, akhir, dan di antara kelompok kata. FFT menunjukkan konsentrasi energi di frekuensi rendah hingga menengah. Rekaman natural memiliki kontribusi latar yang lebih terlihat pada jeda. Perbedaan waktu pengucapan tidak dapat dibandingkan secara sampel demi sampel.
+
+Gambar~\ref{fig:windows} memperlihatkan pola harmonik rendah serta transien yang mencapai beberapa kilohertz. Pada durasi 40 ms, Hann dan Hamming menunjukkan struktur dominan yang serupa, dengan perbedaan karakteristik kebocoran spektral. Hann 80 ms memberikan kisi frekuensi lebih rapat, tetapi merata-ratakan perubahan sinyal pada durasi lebih panjang. Jendela Hann 40 ms digunakan untuk evaluasi utama sebagai kompromi resolusi waktu dan frekuensi. Gambar~\ref{fig:psd} memperlihatkan sejumlah puncak dominan yang berdekatan antara kedua rekaman. Kontribusi spesifik kendaraan, angin, dan palu tidak dapat diisolasi hanya dari PSD campuran.
+\subsection{Karakteristik white noise dan pink noise}
+\figpair{M2_white_vs_pink_psd.png}{M2_white_vs_pink_spectrogram.png}{Kiri: PSD derau sintetis pada SNR masukan 0 dB. Kanan: spektrogram campuran percakapan dengan white noise (atas) dan pink noise (bawah), menggunakan skala warna yang sama.}{fig:noise}
+PSD white noise relatif rata, sedangkan PSD pink noise menurun terhadap frekuensi dengan karakteristik mendekati $1/f$ (Gambar~\ref{fig:noise}). Pada spektrogram campuran, white noise memperlihatkan latar yang menyebar lebih merata, termasuk frekuensi tinggi. Pink noise lebih terkonsentrasi pada frekuensi rendah, sehingga bertumpang tindih lebih kuat dengan daerah energi percakapan. Kedua derau terlihat pula ketika percakapan tidak aktif.
+\subsection{Respons filter}
+\figwide{M3_filter_synthetic.png}{Respons magnitudo Butterworth jalur sintetis pada orde prototipe 2, 3, dan 4, serta respons fasa orde prototipe 2. Orde bandpass aktual masing-masing 4, 6, dan 8.}{fig:fsyn}
+\figwide{M3_filter_natural.png}{Respons magnitudo dan fasa Butterworth jalur natural. Peningkatan orde mempertegas transisi di luar pita.}{fig:fnat}
+Gambar~\ref{fig:fsyn} dan \ref{fig:fnat} menunjukkan passband yang sesuai dengan pita hasil estimasi. Cutoff Butterworth merupakan titik sekitar $-3$ dB; respons di sekitar batas berubah secara bertahap, bukan berupa dinding ideal. Fasa tidak linear, sehingga keterlambatan tiap komponen frekuensi dapat berbeda. Magnitudo pole maksimum rancangan dasar sekitar 0,99539 pada kedua jalur, memenuhi syarat kestabilan kausal.
+\subsection{Hasil pemfilteran dan peningkatan SNR}
+\figwide{M4_white_snr0dB.png}{White noise, SNR masukan 0 dB: waveform dan spektrogram rekaman bersih, campuran, dan hasil filter.}{fig:w0}
+\figwide{M4_white_snr6dB.png}{White noise, SNR masukan 6 dB: perbandingan waveform dan spektrogram sebelum dan sesudah filter.}{fig:w6}
+\figwide{M4_pink_snr0dB.png}{Pink noise, SNR masukan 0 dB: waveform dan spektrogram rekaman bersih, campuran, dan hasil filter.}{fig:p0}
+\figwide{M4_pink_snr6dB.png}{Pink noise, SNR masukan 6 dB: perbandingan waveform dan spektrogram sebelum dan sesudah filter.}{fig:p6}
+
+\begin{table}[!t]\centering\caption{SNR hasil pemfilteran sintetis (dB)}\label{tab:snr}\footnotesize\begin{tabular}{lrrr}\toprule Kasus & Sebelum & Sesudah & $\Delta$SNR\\\midrule White 0 dB&0,00&8,91&8,91\\White 6 dB&6,00&14,91&8,91\\Pink 0 dB&0,00&3,19&3,19\\Pink 6 dB&6,00&9,19&3,19\\\bottomrule\end{tabular}\end{table}
+Gambar~\ref{fig:w0}--\ref{fig:p6} memperlihatkan berkurangnya energi di atas pita lewat setelah filtering. Penekanan latar frekuensi tinggi lebih jelas pada white noise; pink noise masih memiliki kontribusi di pita rendah. Skala warna dan amplitudo disamakan dalam setiap kasus, sehingga perbandingan sebelum dan sesudah dapat dilakukan secara langsung.
+
+Tabel~\ref{tab:snr} menunjukkan peningkatan SNR white noise sebesar 8,9109 dB dan pink noise sebesar 3,1901 dB. Selisihnya sekitar 5,72 dB. Peningkatan SNR identik pada target 0 dan 6 dB untuk jenis derau yang sama karena realisasi derau hanya berbeda faktor skala. Pada filter linear, daya derau sebelum dan sesudah berubah dengan faktor yang sama.
+\subsection{Rekaman dengan derau natural}
+\figwide{M4_natural_noisy_vs_enhanced.png}{Rekaman natural sebelum (kiri) dan sesudah (kanan) filter: waveform dan spektrogram dengan rentang warna yang sama.}{fig:natout}
+Gambar~\ref{fig:natout} menunjukkan penekanan energi di atas cutoff sekitar 2,87 kHz, sedangkan struktur temporal percakapan masih tampak. Derau di dalam passband dan komponen impulsif masih dapat bertahan. SNR natural tidak dilaporkan karena komponen derau terisolasi tidak tersedia.
+\subsection{Pengaruh orde dan cutoff bawah}
+\begin{table}[!t]\centering\caption{Analisis sensitivitas pada kasus sintetis 6 dB}\label{tab:sens}\footnotesize\setlength{\tabcolsep}{3.5pt}\begin{tabular}{rrrrr}\toprule $N$ & $f_{low}$ (Hz) & Daya speech (\%) & $\Delta$W (dB)&$\Delta$P (dB)\\\midrule 2&50&97,14&8,91&3,19\\3&50&97,76&9,15&3,23\\4&50&97,93&9,23&3,24\\2&100&92,24&8,76&3,76\\2&150&84,82&8,48&3,95\\\bottomrule\end{tabular}\par\smallskip\raggedright\scriptsize $f_{high}=2763{,}28125$ Hz; W: white noise; P: pink noise. Perhitungan ulang dari WAV ekspor; bukan hasil uji dengar.\end{table}
+Tabel~\ref{tab:sens} menunjukkan bahwa kenaikan orde prototipe dari 2 menjadi 4 meningkatkan SNR white noise sekitar 0,32 dB dan pink noise sekitar 0,05 dB. Peningkatan tersebut relatif kecil pada data ini. Kenaikan cutoff bawah menjadi 150 Hz meningkatkan reduksi pink noise, tetapi menurunkan preservasi daya percakapan dari 97,14\% menjadi 84,82\% dan mengurangi perbaikan SNR white noise. Rancangan dasar $N=2$ dan cutoff bawah 50 Hz dipertahankan sebagai kompromi, bukan optimum perseptual. Persentase daya tidak membuktikan seluruh fonem terpelihara.
+\section{Diskusi}
+\subsection{Perbedaan kinerja terhadap jenis derau}
+White noise memiliki porsi daya yang besar di luar pita percakapan karena PSD relatif rata. Sebaliknya, pink noise memiliki daya lebih besar pada frekuensi rendah yang juga menjadi wilayah energi percakapan. Filter bandpass lebih efektif terhadap white noise pada data ini, sebagaimana peningkatan SNR pada Tabel~\ref{tab:snr}. Hasil tersebut bergantung pada pita filter, rekaman, serta distribusi spektral derau, sehingga tidak berlaku universal.
+\subsection{Trade-off lebar pita dan orde}
+Pita lebih sempit menekan lebih banyak derau luar pita, tetapi juga dapat menghilangkan komponen fonetik, terutama konsonan frekuensi tinggi. Pita lebih lebar mempertahankan lebih banyak informasi percakapan dengan konsekuensi lebih banyak derau yang dilewatkan. Orde lebih tinggi mempertegas transisi, tetapi dapat meningkatkan kompleksitas, sensitivitas numerik, serta perubahan fasa dan respons transien. Hasil sensitivitas mendukung pemilihan orde empat aktual untuk rancangan dasar. Pemilihan cutoff bawah lebih tinggi dapat bermanfaat bagi pink noise, tetapi berpotensi mengurangi energi komponen suara rendah.
+\subsection{Pemilihan IIR Butterworth}
+Filter Finite Impulse Response (FIR) nonrekursif dan IIR rekursif dapat dinyatakan sebagai
+\begin{align} y[n]&=\sum_{k=0}^{M}b_kx[n-k],\\ y[n]&=\sum_{k=0}^{M}b_kx[n-k]-\sum_{k=1}^{N}a_ky[n-k],\end{align}
+dengan $a_0=1$. Butterworth IIR memiliki respons magnitudo tanpa ripple dan umumnya membutuhkan orde lebih rendah daripada FIR berfasa linear untuk selektivitas yang sebanding. Kekurangannya adalah fasa nonlinear dan kebutuhan pemeriksaan kestabilan pole. FIR berkoefisien hingga selalu Bounded-Input Bounded-Output (BIBO) stable serta dapat dirancang berfasa linear. IIR Butterworth digunakan sesuai spesifikasi tugas \cite{tugas}.
+\subsection{Evaluasi auditori dan keterbatasan}
+\begin{table}[!t]\caption{Hasil evaluasi auditori subjektif}\label{tab:listen}\centering\footnotesize\begin{tabularx}{\columnwidth}{@{}p{.30\columnwidth}X@{}}\toprule Kondisi & Pengamatan\\\midrule Bersih & Percakapan jelas; tingkat suara teredam 0/10.\\ White 6 dB, terfilter & Derau berkurang; suara lebih teredam, tetapi keterpahaman tetap terjaga.\\ Pink, terfilter & Perbedaan karakter terhadap white noise setelah filtering tidak teridentifikasi secara meyakinkan.\\ Sintetis, terfilter & Tingkat suara teredam sekitar 3/10.\\ Natural, terfilter & Gangguan kendaraan dan pukulan palu berkurang; angin masih terdengar. Tingkat suara teredam sekitar 4,5/10.\\\bottomrule\end{tabularx}\end{table}
+Uji dengar pada Tabel~\ref{tab:listen} menunjukkan penurunan derau dengan konsekuensi suara menjadi lebih teredam. Skala tingkat suara teredam (muffling) 0--10 merupakan penilaian subjektif, bukan metrik standar. Perbandingan karakter white dan pink sebelum filtering belum terdokumentasi secara terpisah melalui uji dengar terkontrol. Secara spektral, white noise lebih tersebar dan pink noise lebih dominan pada frekuensi rendah.
+
+Derau natural bersifat tidak selalu stasioner. Angin dapat menghasilkan fluktuasi tekanan pada mikrofon, sedangkan pukulan palu dapat memiliki spektrum lebar. Filter bandpass statis tidak dapat memisahkan gangguan dan percakapan yang bertumpang tindih dalam pita frekuensi. Metode ini dapat gagal ketika derau dominan berada dalam passband, atau ketika komponen percakapan penting terletak di luar pita. Pengukuran SNR natural membutuhkan model atau referensi derau yang sesuai; pengurangan dua rekaman independen tidak memberikan estimasi SNR yang sah.
+\section{Kesimpulan}
+Analisis FFT, PSD, dan STFT pada rekaman 48 kHz menghasilkan pita otomatis 50--2763,3 Hz untuk jalur sintetis serta 50--2873,4 Hz untuk jalur natural. Filter Butterworth bandpass berorde aktual empat meningkatkan SNR white noise sebesar 8,91 dB dan pink noise sebesar 3,19 dB pada kedua target SNR masukan. Perbedaan kinerja berkaitan dengan proporsi daya derau di luar pita lewat. Analisis sensitivitas menunjukkan peningkatan orde memberikan manfaat numerik terbatas, sedangkan peningkatan cutoff bawah dapat mengurangi daya percakapan meskipun memperbaiki SNR pink noise. Pada rekaman natural, komponen luar pita berkurang dan percakapan tetap dapat dipahami pada uji dengar subjektif, tetapi suara lebih teredam dan gangguan angin masih terdengar. Filter bandpass efektif untuk derau luar pita, namun tidak dapat memisahkan derau yang bertumpang tindih dengan percakapan.
+\section{Lampiran}
+\subsection{Audio dan data pendukung}
+Berkas audio asli dan hasil pemfilteran tersedia dalam folder \texttt{audio/}. Tabel~\ref{tab:audio} memuat berkas utama; variasi SNR 0 dan 6 dB disertakan dalam paket proyek. Hasil numerik tersedia di \texttt{M4\_metrics.csv} dan \texttt{run\_summary.txt}. Kode MATLAB lengkap terdapat pada lampiran kode berikut.
+\begin{table}[!t]\caption{Manifest audio utama}\label{tab:audio}\centering\scriptsize\begin{tabularx}{\columnwidth}{@{}p{.59\columnwidth}X@{}}\toprule Berkas WAV & Keterangan\\\midrule \texttt{speech\_clean.wav}&Rekaman bersih\\\texttt{speech\_natural.wav}&Rekaman natural\\\texttt{white\_snr6dB\_noisy.wav}&White 6 dB\\\texttt{white\_snr6dB\_enhanced.wav}&White terfilter\\\texttt{pink\_snr6dB\_noisy.wav}&Pink 6 dB\\\texttt{pink\_snr6dB\_enhanced.wav}&Pink terfilter\\\texttt{natural\_noisy\_original.wav}&Referensi natural\\\texttt{natural\_enhanced.wav}&Natural terfilter\\\bottomrule\end{tabularx}\end{table}
+Tautan kode dan audio: \url{https://github.com/bkenololo/Final_Project_EL3010}.
+\begin{thebibliography}{2}
+\bibitem{oppenheim} A. V. Oppenheim and R. W. Schafer, \emph{Discrete-Time Signal Processing}, 3rd ed. Upper Saddle River, NJ, USA: Pearson, 2010.
+\bibitem{tugas} Tim EL3010, ``Tugas Besar: Peningkatan Kualitas Suara Menggunakan Analisis Spektral dan Filter Digital,'' EL3010 Pengolahan Sinyal Digital, 2026.
+\end{thebibliography}
+\clearpage
+\onecolumn
+\subsection*{Lampiran kode MATLAB lengkap}
+Kode berikut merupakan salinan berkas MATLAB dalam paket proyek. Berkas \texttt{main.m} menjalankan seluruh modul. Pengujian integrasi dan skrip pemutaran audio disertakan.
+\subsubsection*{1. \texttt{main.m}}
+\lstinputlisting{../../main.m}
+\subsubsection*{2. \texttt{config.m}}
+\lstinputlisting{../../config.m}
+\subsubsection*{3. \texttt{load\_inputs.m}}
+\lstinputlisting{../../scripts/load_inputs.m}
+\subsubsection*{4. \texttt{validate\_config.m}}
+\lstinputlisting{../../scripts/validate_config.m}
+\subsubsection*{5. \texttt{ensure\_output\_dirs.m}}
+\lstinputlisting{../../scripts/ensure_output_dirs.m}
+\subsubsection*{6. \texttt{M1\_analyze.m}}
+\lstinputlisting{../../scripts/M1_analyze.m}
+\subsubsection*{7. \texttt{M1\_plot.m}}
+\lstinputlisting{../../scripts/M1_plot.m}
+\subsubsection*{8. \texttt{M1\_compare.m}}
+\lstinputlisting{../../scripts/M1_compare.m}
+\subsubsection*{9. \texttt{estimate\_bands.m}}
+\lstinputlisting{../../scripts/estimate_bands.m}
+\subsubsection*{10. \texttt{M2\_generate\_noise\_cases.m}}
+\lstinputlisting{../../scripts/M2_generate_noise_cases.m}
+\subsubsection*{11. \texttt{M2\_plot\_noise.m}}
+\lstinputlisting{../../scripts/M2_plot_noise.m}
+\subsubsection*{12. \texttt{M3\_design\_filter.m}}
+\lstinputlisting{../../scripts/M3_design_filter.m}
+\subsubsection*{13. \texttt{M3\_plot\_filters.m}}
+\lstinputlisting{../../scripts/M3_plot_filters.m}
+\subsubsection*{14. \texttt{M3\_apply\_filters.m}}
+\lstinputlisting{../../scripts/M3_apply_filters.m}
+\subsubsection*{15. \texttt{M4\_evaluate.m}}
+\lstinputlisting{../../scripts/M4_evaluate.m}
+\subsubsection*{16. \texttt{M4\_plot\_evaluation.m}}
+\lstinputlisting{../../scripts/M4_plot_evaluation.m}
+\subsubsection*{17. \texttt{export\_audio\_set.m}}
+\lstinputlisting{../../scripts/export_audio_set.m}
+\subsubsection*{18. \texttt{write\_run\_summary.m}}
+\lstinputlisting{../../scripts/write_run_summary.m}
+\subsubsection*{19. \texttt{listen\_examples.m}}
+\lstinputlisting{../../scripts/listen_examples.m}
+\subsubsection*{20. \texttt{listening\_test.m}}
+\lstinputlisting{../../listening_test.m}
+\subsubsection*{21. \texttt{create\_demo\_inputs.m}}
+\lstinputlisting{../../scripts/create_demo_inputs.m}
+\subsubsection*{22. \texttt{run\_smoke\_test.m}}
+\lstinputlisting{../../tests/run_smoke_test.m}
+\subsubsection*{23. \texttt{test\_two\_wav\_inputs.m}}
+\lstinputlisting{../../tests/test_two_wav_inputs.m}
+\end{document}
